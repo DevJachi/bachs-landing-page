@@ -2138,6 +2138,8 @@ try {
   var pool = [];
   document.querySelectorAll('.cu-cell .lg').forEach(function (l) { pool.push(l.cloneNode(true)); });
   var v = document.querySelector('.ll-wm svg'); if (v) { var c = v.cloneNode(true), g = c.querySelector('g'); if (g) { g.setAttribute('fill', '#0b0c10'); g.setAttribute('stroke', '#0b0c10'); } c.style.opacity = '.82'; pool.push(c); }
+  /* Rafiki has no story card, so it joins the strip here rather than through the customer grid */
+  var raf = document.createElement('img'); raf.className = 'lg lg-raf'; raf.src = '/landing/assets/d3b041a679a8.webp'; raf.alt = 'Rafiki'; pool.push(raf);
   if (!pool.length) return;
   function group() {
     var gEl = document.createElement('div'); gEl.className = 'lm2-g';
@@ -2145,7 +2147,15 @@ try {
     return gEl;
   }
   track.appendChild(group()); var b = group(); b.setAttribute('aria-hidden', 'true'); track.appendChild(b);
-  requestAnimationFrame(function () { track.querySelectorAll('.lm2-it').forEach(function (it) { var l = it.querySelector('.lg, svg, img'); if (!l || l.getBoundingClientRect().width < 2) it.remove(); }); });
+  /* drop a logo that fails to show. An image is only measured once it has loaded: measured earlier it
+     reads 0 wide and was being dropped, so image logos went missing whenever they were slow to arrive */
+  track.querySelectorAll('.lm2-it').forEach(function (it) {
+    var l = it.querySelector('.lg, svg, img'); if (!l) { it.remove(); return; }
+    var img = l.tagName === 'IMG' ? l : l.querySelector('img');
+    function check() { if (l.getBoundingClientRect().width < 2) it.remove(); }
+    if (img && !img.complete) { img.addEventListener('load', check); img.addEventListener('error', function () { it.remove(); }); }
+    else requestAnimationFrame(check);
+  });
 })();
 } catch (e) { console.error(e); }
 try {
